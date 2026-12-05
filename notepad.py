@@ -285,6 +285,47 @@ def deadline_response(response):
         print(result["error"])
 
 
+
+# -------------------------
+# Timezone API
+# -------------------------
+
+def timezone_request():
+
+    date_time = input("Enter date and time (YYYY-MM-DD HH:MM): ")
+    from_timezone = input("Convert from timezone: ")
+    to_timezone = input("Convert to timezone: ")
+
+    data = {
+        "date_time": date_time,
+        "from_timezone": from_timezone,
+        "to_timezone": to_timezone
+    }
+
+    try:
+        response = requests.post(
+            "http://localhost:5004/convert_timezone",
+            json=data,
+            timeout=5
+        )
+
+        result = response.json()
+
+        if response.status_code == 200:
+            print("\nTimezone conversion successful!")
+            print(f'Original: {result["original_time"]} ({result["from_timezone"]})')
+            print(f'Converted: {result["converted_time"]} ({result["to_timezone"]})')
+
+        else:
+            print("\nTimezone conversion error:")
+            print(result["error"])
+
+    except requests.exceptions.RequestException as error:
+        print("Unable to connect to timezone service.")
+        print(error)
+
+
+
 # -------------------------
 # Main Application
 # -------------------------
@@ -302,7 +343,8 @@ def main():
         print("8. Calculate Days Remaining")
         print("9. Search Document")
         print("10. Filter Document")
-        print("11. Exit")
+        print("11. Convert Timezone")
+        print("12. Exit")
 
         choice = input("Select an option: ")
 
@@ -326,7 +368,9 @@ def main():
             search_document()
         elif choice == "10":
             filter_document()
-        elif choice == "11":  
+        elif choice == "11":
+            timezone_request()
+        elif choice == "12":
             print("Goodbye!")
             break
         else:
