@@ -1,12 +1,15 @@
-# Currently using two microservices via REST API
-# Currency converter and notification service functional
+# Calling all microservices via REST API endpoints
+# Description: This is a simple notepad application that allows users to create, open, edit, and save text files. 
+# It also provides additional features such as sending notifications, converting currency, calculating days remaining until a deadline, 
+# searching and filtering document text, and converting timezones. The application interacts with various microservices via 
+# REST API endpoints to perform these tasks.
 
 
 import requests
 
 current_file = None
 text = ""
-
+tasks = []  # List to hold tasks for sorting
 
 # -------------------------
 # Notepad Functions
@@ -327,6 +330,119 @@ def timezone_request():
 
 
 # -------------------------
+# Password Generator API
+# -------------------------
+
+def password_request():
+
+    try:
+        length = int(input("Enter password length (1-16): "))
+
+        uppercase = input("Include uppercase? (y/n): ").lower() == "y"
+        lowercase = input("Include lowercase? (y/n): ").lower() == "y"
+        special = input("Include special characters? (y/n): ").lower() == "y"
+
+        data = {
+            "length": length,
+            "uppercase": uppercase,
+            "lowercase": lowercase,
+            "special": special
+        }
+
+        response = requests.post(
+            "http://localhost:5005/generate_password",
+            json=data,
+            timeout=5
+        )
+
+        result = response.json()
+
+        if response.status_code == 200:
+            print("\nPassword generated successfully!")
+            print(f'Password: {result["password"]}')
+            print(f'Length: {result["length"]}')
+
+        else:
+            print("\nPassword generation error:")
+            print(result["error"])
+
+    except ValueError:
+        print("Please enter a valid password length.")
+
+    except requests.exceptions.RequestException as error:
+        print("Unable to connect to password service.")
+        print(error)
+
+
+
+# -------------------------
+# Task Manager
+# -------------------------
+
+def add_task():
+
+    name = input("Enter task name: ")
+    due_date = input("Enter due date (YYYY-MM-DD): ")
+    priority = input("Enter priority (High, Medium, Low): ")
+
+    task = {
+        "name": name,
+        "due_date": due_date,
+        "priority": priority.capitalize()
+    }
+
+    tasks.append(task)
+
+    print("Task added successfully!")
+
+
+def view_tasks():
+
+    if not tasks:
+        print("No tasks found.")
+        return
+
+    for number, task in enumerate(tasks, start=1):
+        print(f"\n{number}. {task['name']}")
+        print(f"Due Date: {task['due_date']}")
+        print(f"Priority: {task['priority']}")
+
+
+def sort_tasks():
+
+    if not tasks:
+        print("No tasks to sort.")
+        return
+
+    sort_by = input("Sort by (due_date or priority): ").lower()
+
+    data = {
+        "tasks": tasks,
+        "sort_by": sort_by
+    }
+
+    try:
+        response = requests.post(
+            "http://localhost:5007/sort",
+            json=data,
+            timeout=5
+        )
+
+        result = response.json()
+
+        if response.status_code == 200:
+            tasks[:] = result["tasks"]
+            print("\nTasks sorted successfully!")
+            view_tasks()
+        else:
+            print(result["error"])
+
+    except requests.exceptions.RequestException:
+        print("Unable to connect to Task Sorting service.")
+
+
+
+# -------------------------
 # Main Application
 # -------------------------
 
@@ -344,7 +460,11 @@ def main():
         print("9. Search Document")
         print("10. Filter Document")
         print("11. Convert Timezone")
-        print("12. Exit")
+        print("12. Generate Password")
+        print("13. Add Task")
+        print("14. View Tasks")
+        print("15. Sort Tasks")
+        print("16. Exit")
 
         choice = input("Select an option: ")
 
@@ -371,6 +491,14 @@ def main():
         elif choice == "11":
             timezone_request()
         elif choice == "12":
+            password_request()
+        elif choice == "13":
+            add_task()
+        elif choice == "14":
+            view_tasks()
+        elif choice == "15":
+            sort_tasks()
+        elif choice == "16":
             print("Goodbye!")
             break
         else:
